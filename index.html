@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تهنئة العيد - جمعية سفراء التعليمية</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* إعدادات عامة وتنسيق الخلفية */
+        :root {
+            --primary-color: #7b6b99; /* لون مستوحى من المخطوطة */
+            --bg-color: #f7f4f0; /* بيج فاتح وهادئ */
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+        }
+
+        /* حاوية التطبيق الرئيسية */
+        .app-container {
+            width: 100%;
+            max-width: 500px; /* مناسب لشاشات الجوال */
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+        }
+
+        /* تنسيق منطقة الإدخال (حقل النص) */
+        .input-group {
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 1.1rem;
+            border: 2px solid #e0dcd5;
+            border-radius: 10px;
+            box-sizing: border-box;
+            text-align: center;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        /* حاوية اللوحة (Canvas) التي تعرض الصورة */
+        .canvas-container {
+            width: 100%;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            background-color: #fff;
+            display: flex;
+            justify-content: center;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        /* تنسيق زر التحميل */
+        .btn-download {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            transition: background-color 0.3s, transform 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-download:hover {
+            background-color: #635480;
+        }
+
+        .btn-download:active {
+            transform: scale(0.98);
+        }
+
+        /* التذييل (Footer) */
+        footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 0.9rem;
+            color: #888;
+            width: 100%;
+            margin-top: auto;
+        }
+
+        /* زر الواتساب العائم */
+        .whatsapp-float {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            bottom: 30px;
+            right: 30px;
+            background-color: #25d366;
+            color: #FFF;
+            border-radius: 50px;
+            text-align: center;
+            font-size: 30px;
+            box-shadow: 0 4px 10px rgba(37, 211, 102, 0.4);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            transition: transform 0.3s;
+        }
+
+        .whatsapp-float:hover {
+            transform: translateY(-5px);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>أصنع بطاقة المعايدة الخاصة بك</h1>
+        
+        <div class="input-group">
+            <input type="text" id="nameInput" placeholder="ضع إسمك هنا..." maxlength="25">
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="cardCanvas"></canvas>
+        </div>
+
+        <button class="btn-download" id="downloadBtn">
+            <i class="fa-solid fa-download"></i> تحميل البطاقة
+        </button>
+    </div>
+
+    <footer>
+        جميع الحقوق محفوظة لجمعية سفراء التعليمية &copy; 2024
+    </footer>
+
+    <a href="https://wa.me/966541810300" class="whatsapp-float" target="_blank" title="تواصل معنا عبر الواتساب">
+        <i class="fa-brands fa-whatsapp"></i>
+    </a>
+
+    <script>
+        const canvas = document.getElementById('cardCanvas');
+        const ctx = canvas.getContext('2d');
+        const nameInput = document.getElementById('nameInput');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        const image = new Image();
+
+        // 1. دالة رسم البطاقة والنص
+        function drawCard(name) {
+            // التأكد من أن الصورة تم تحميلها فعلياً قبل محاولة الرسم
+            if (!image.complete || image.naturalWidth === 0) return; 
+            
+            // مسح اللوحة وإعادة رسم الخلفية
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            if (name.trim() !== '') {
+                // ضبط حجم الخط ليكون متناسباً مع أبعاد الصورة
+                const fontSize = canvas.width * 0.045;
+                ctx.font = `bold ${fontSize}px 'Cairo', sans-serif`;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                // إحداثيات النص (X للمنتصف العرضي، Y للارتفاع)
+                const x = canvas.width / 2;
+                
+                // يمكنك تعديل الرقم 0.635 لرفع أو خفض النص ليناسب المستطيل الرمادي بدقة
+                const y = canvas.height * 0.65; 
+
+                // إضافة ظل خفيف للنص لزيادة وضوحه
+                ctx.shadowColor = "rgba(0, 0, 0, 0.4)";
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetX = 1;
+                ctx.shadowOffsetY = 1;
+
+                ctx.fillText(name, x, y);
+                
+                // إعادة ضبط الظل
+                ctx.shadowColor = "transparent";
+            }
+        }
+
+        // 2. دالة التهيئة (تضمن تحميل الخطوط قبل رسم الصورة)
+        async function initCard() {
+            try {
+                // انتظار تحميل خط Cairo
+                await document.fonts.ready; 
+                
+                image.onload = () => {
+                    canvas.width = image.width;
+                    canvas.height = image.height;
+                    drawCard(nameInput.value);
+                };
+                
+                // تأكد أن الصورة المرفقة موجودة بنفس المجلد وتحمل هذا الاسم
+                image.src = 'template.png'; 
+            } catch (error) {
+                console.error("حدث خطأ أثناء تهيئة البطاقة:", error);
+            }
+        }
+
+        // 3. الاستماع لحدث الكتابة في حقل النص
+        nameInput.addEventListener('input', (e) => {
+            drawCard(e.target.value);
+        });
+
+        // 4. الاستماع لحدث النقر على زر التحميل
+        downloadBtn.addEventListener('click', () => {
+            if (nameInput.value.trim() === '') {
+                alert('الرجاء كتابة الاسم أولاً قبل التحميل.');
+                nameInput.focus();
+                return;
+            }
+
+            try {
+                // تحويل اللوحة إلى صورة
+                const dataURL = canvas.toDataURL('image/png');
+                const link = document.createElement('a');
+                link.download = `تهنئة_${nameInput.value}.png`;
+                link.href = dataURL;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } catch (error) {
+                // هذه الرسالة تظهر غالباً إذا تم فتح الملف محلياً بدون سيرفر
+                alert('عذراً، متصفحك يمنع تحميل الصورة لدواعي أمنية. الرجاء تشغيل الملف عبر سيرفر محلي (Live Server) أو رفعه على استضافة.');
+                console.error("Error exporting canvas:", error);
+            }
+        });
+
+        // بدء التشغيل
+        initCard();
+    </script>
+</body>
+</html>
